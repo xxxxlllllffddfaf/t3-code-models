@@ -1,0 +1,62 @@
+name: Desktop checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build, install and check Linux packages
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 tools/package_linux.py
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth desktop-file-utils fonts-dejavu-core ./build/t3-code-models_*_all.deb
+          dpkg --verify t3-code-models
+          desktop-file-validate /usr/share/applications/t3-code-models.desktop
+          mkdir -p "$RUNNER_TEMP/portable test"
+          tar -xzf build/T3-Code-Models-*-linux.tar.gz -C "$RUNNER_TEMP/portable test"
+          export PATH="/usr/bin:$PATH"
+          cd linux
+          xvfb-run -a python3 -B -m unittest discover -s tests -v
+          xvfb-run -a python3 -B tests/smoke_launch.py /usr/bin/t3-code-models "$RUNNER_TEMP/portable test"/T3-Code-Models-*-linux/t3-code-models
+      - name: Check the installed client with a clean local T3 server
+        run: |
+          set -euo pipefail
+          curl --retry 3 --fail --silent --show-error --location \
+            https://github.com/pingdotgg/t3code/releases/download/v0.1.16/t3-0.1.16-linux-x64.tar.gz -o t3.tar.gz
+          echo "f1ba7ef3a640126cfdffd328e2ddbc3d634aa251189889f10b2242a481d413ca  t3.tar.gz" | sha256sum --check
+          mkdir "$RUNNER_TEMP/cli"
+          tar -xzf t3.tar.gz -C "$RUNNER_TEMP/cli"
+          export T3_MODELS_CLI="$(find "$RUNNER_TEMP/cli" -type f -name t3 -print -quit)"
+          test -x "$T3_MODELS_CLI"
+          /usr/bin/python3 -B linux/tests/smoke_server.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-packages
+          path: |
+            build/*.deb
+            build/*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build WPF executable
+        shell: powershell
+        run: .\build.ps1

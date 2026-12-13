@@ -1,0 +1,12 @@
+/build/
+__pycache__/
+*.py[cod]
+*.user
+.vs/
+.idea/
+.vscode/
+.DS_Store
+*.log
+*.tmp
+.env
+.env.*

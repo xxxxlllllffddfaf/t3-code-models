@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=T3 Code Models
+GenericName=Model catalog
+GenericName[ru]=Каталог моделей
+Comment=Browse models from your local T3 Code providers
+Comment[ru]=Просматривайте модели подключённых провайдеров T3 Code
+Exec=t3-code-models
+TryExec=t3-code-models
+Icon=t3-code-models
+Terminal=false
+StartupNotify=false
+Categories=Development;
+Keywords=AI;models;providers;
+Keywords[ru]=ИИ;модели;провайдеры;

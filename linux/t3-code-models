@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+
+# Resolve the executable so the same launcher works in a tarball and /usr/bin.
+entry=$(readlink -f -- "$0")
+exec python3 -B "${entry%/*}/ui.py" "$@"
